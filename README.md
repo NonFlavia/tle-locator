@@ -1,0 +1,56 @@
+# TLE Locator
+
+A small Python tool that reads files containing many satellite orbital
+data sets (TLE, Two-Line Element) and tells you where a chosen satellite
+is right now.
+
+> **Work in progress.** This is a personal learning project. It is not
+> meant for real satellite tracking.
+
+## Why I built this
+
+I am passionate about physics, and this program was born from the wish
+to join that passion with programming. It took me longer than expected
+and it is still evolving. I would like it to become useful to
+scientists, even if only in a small way: it is a daydream, but why not?
+
+For now, the program looks for a satellite in a TLE file using its
+catalog number, and saves its position in a text file, in a folder it
+creates by itself. I chose plain text to make the result easy to read
+for everyone. If a result for that satellite already exists, the program
+asks whether to overwrite it or to create a new version (`v0`, `v1`,
+`v2`: yes, programmers count from 0).
+
+## What it does
+
+- Reads a file with many TLEs.
+- Finds a satellite by its catalog number.
+- Computes its current latitude, longitude and height with Skyfield.
+- Validates the result with Pydantic.
+- Prints the result and saves it to a text file with a versioned name
+  (`99003_v0.txt`, `99003_v1.txt`, ...).
+
+## Planned
+
+- Search by satellite name.
+- Warning when a TLE is too old to be reliable.
+- Choosing the file and the satellite from the command line.
+- A graphical interface.
+
+## How to run
+
+```
+pip install -r requirements.txt
+python src/skyfield_parsing.py
+```
+
+Run it from the project folder, because the paths are relative.
+
+## Sample data
+
+The files in `data/` contain **fictional** satellites, made up to test
+the program. They do not match any real object.
+
+## Built with
+
+Python, [Skyfield](https://rhodesmill.org/skyfield/), Pydantic.

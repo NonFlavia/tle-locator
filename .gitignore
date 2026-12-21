@@ -1,0 +1,4 @@
+.venv/
+__pycache__/
+HERE_SEARCHING_RES/
+src/manual_parsing.py
