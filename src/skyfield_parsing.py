@@ -10,7 +10,7 @@ import os
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 ts = load.timescale()
-
+MAX_TLE_AGE_DAYS = 14
 
 def load_satellites(path: str) -> list[EarthSatellite]:
     try:
@@ -41,11 +41,26 @@ def compute_position(satellite: EarthSatellite, t: Time) -> SatellitePosition:
     )
 
 
-def find_by_number(satellites: list[EarthSatellite], number: int) -> EarthSatellite | None:
+
+def tle_age_days(satellite: EarthSatellite, t: Time) -> float:
+    days = t - satellite.epoch
+    return days
+
+
+
+def find_by_number(satellites: list[EarthSatellite], number: int) -> EarthSatellite:
     by_number = {sat.model.satnum: sat for sat in satellites}
     found = by_number.get(number)
     if found is None:
         raise ValueError(f"No satellite with number {number}")
+    return found
+
+
+def find_by_name(satellites: list[EarthSatellite], name: str) -> EarthSatellite:
+    by_name = {get_name(sat).lower(): sat for sat in satellites}
+    found = by_name.get(name.lower())
+    if found is None:
+        raise ValueError(f"No satellite with name {name}")
     return found
 
 
@@ -83,7 +98,11 @@ def main() -> None:
     print("Loaded", len(satellites), "satellites")
     t = ts.now()
     try:
-        found = find_by_number(satellites, 99003)
+        # found = find_by_number(satellites, 99003)
+        found = find_by_name(satellites, "fittizio-2")
+        age = abs(tle_age_days(found, t))
+        if age > MAX_TLE_AGE_DAYS:
+            print(f"Warning: this TLE is {age:.1f} days from its epoch")    
         position = compute_position(found, t)
         print_position(position)
         output_path = choose_output_path(position)
