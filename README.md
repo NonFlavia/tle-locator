@@ -24,16 +24,15 @@ asks whether to overwrite it or to create a new version (`v0`, `v1`,
 ## What it does
 
 - Reads a file with many TLEs.
-- Finds a satellite by its catalog number.
+- Finds a satellite by its catalog number or by name.
 - Computes its current latitude, longitude and height with Skyfield.
+- Warns when the TLE is too far from its epoch to be reliable.
 - Validates the result with Pydantic.
 - Prints the result and saves it to a text file with a versioned name
   (`99003_v0.txt`, `99003_v1.txt`, ...).
 
 ## Planned
 
-- Search by satellite name.
-- Warning when a TLE is too old to be reliable.
 - Choosing the file and the satellite from the command line.
 - A graphical interface.
 
