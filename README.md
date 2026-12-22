@@ -42,8 +42,13 @@ computation.
 
 ## Planned
 
+- Reading OMM data, the modern replacement for TLE, so that recently
+  catalogued objects with six-digit numbers are covered too.
+- Downloading fresh element sets from CelesTrak when the local file is
+  too far from its epoch.
 - Choosing the file and the satellite from the command line.
 - A graphical interface.
+
 
 ## How to run
 
