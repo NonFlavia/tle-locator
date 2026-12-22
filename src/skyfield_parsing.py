@@ -3,14 +3,19 @@ from skyfield.iokit import parse_tle_file
 from skyfield.timelib import Time
 # from datetime import datetime
 from models import SatellitePosition
-from paths import OUTPUT_DIR, TLE_PATH
+from paths import OUTPUT_DIR, TLE_PATH, CELESTRAK_URL
 import os
-
+import time
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 ts = load.timescale()
 MAX_TLE_AGE_DAYS = 14
+
+MIN_HOURS_BETWEEN_DOWNLOADS = 1
+def hours_since_download(path: str) -> float:
+    seconds = time.time() - os.path.getmtime(path)
+    return seconds / 3600
 
 def load_satellites(path: str) -> list[EarthSatellite]:
     try:
@@ -22,10 +27,54 @@ def load_satellites(path: str) -> list[EarthSatellite]:
         return []
 
 
+def download_satellites(url: str, path: str) -> list[EarthSatellite]:
+    satellites = load.tle_file(url, filename=path)
+    return satellites
+
+
+def get_satellites(path: str, url: str, t: Time) -> list[EarthSatellite]:
+    satellites = load_satellites(path)
+    if not satellites:
+        return download_satellites(url, path)
+    age = abs(tle_age_days(satellites[0], t))
+    if age <= MAX_TLE_AGE_DAYS:
+        return satellites
+    hours = hours_since_download(path)
+    if hours < MIN_HOURS_BETWEEN_DOWNLOADS:
+        print(f"TLE is {age:.1f} days old, but the file was downloaded "
+              f"{hours:.1f} hours ago: keeping it")
+        return satellites
+    print(f"Local file is {age:.1f} days from its epoch, downloading")
+    return download_satellites(url)
+
+
 def get_name(satellite: EarthSatellite) -> str:
     if satellite.name is None:
         return f"SAT {satellite.model.satnum}"
     return satellite.name
+
+def list_names(satellites: list[EarthSatellite]) -> list[str]:
+    names = [get_name(sat) for sat in satellites]
+    return names
+
+
+def ask_for_satellite(satellites: list[EarthSatellite]) -> EarthSatellite:
+    print("Type a satellite name or catalog number, or 'list' to see them all")
+    while True:
+        answer = input("> ").strip()
+        if answer in ("?", "list"):
+            for name in list_names(satellites):
+                print(" -", name)
+            continue
+        if answer in ("q", "quit"):
+            raise ValueError("No satellite chosen")
+        try:
+            if answer.isdigit():
+                return find_by_number(satellites, int(answer))
+            return find_by_name(satellites, answer)
+        except ValueError as error:
+            print(error)
+            print("Choose a valid satellite, or type 'list' to see them all")
 
 
 def compute_position(satellite: EarthSatellite, t: Time) -> SatellitePosition:
@@ -94,22 +143,20 @@ def print_position(position: SatellitePosition) -> None:
 
 
 def main() -> None:
-    satellites = load_satellites(TLE_PATH)
-    print("Loaded", len(satellites), "satellites")
     t = ts.now()
+    satellites = get_satellites(TLE_PATH, CELESTRAK_URL, t)
+    print("Loaded", len(satellites), "satellites")
     try:
-        # found = find_by_number(satellites, 99003)
-        found = find_by_name(satellites, "fittizio-2")
+        found = ask_for_satellite(satellites)
         age = abs(tle_age_days(found, t))
         if age > MAX_TLE_AGE_DAYS:
-            print(f"Warning: this TLE is {age:.1f} days from its epoch")    
+            print(f"Warning: this TLE is {age:.1f} days from its epoch")
         position = compute_position(found, t)
         print_position(position)
         output_path = choose_output_path(position)
         save_position(position, output_path)
     except ValueError as error:
         print(error)
-        
 
 if __name__ == "__main__":
     main()

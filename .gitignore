@@ -2,3 +2,7 @@
 __pycache__/
 HERE_SEARCHING_RES/
 src/manual_parsing.py
+src/library.py
+gp.php
+data/stations.tle
+data/iss.tle
