@@ -4,8 +4,7 @@ A small Python tool that reads files containing many satellite orbital
 data sets (TLE, Two-Line Element) and tells you where a chosen satellite
 is right now.
 
-> **Work in progress.** This is a personal learning project. It is not
-> meant for real satellite tracking.
+> **Work in progress.** This is a personal learning project.
 
 ## Why I built this
 
