@@ -36,6 +36,20 @@ programmers count from 0).
 - Prints the result and saves it to a text file with a versioned name
   (`99003_v0.txt`, `99003_v1.txt`, ...).
  
+## Example
+ 
+```
+$ python src/main.py
+Loaded 11 satellites
+Type a satellite name or catalog number, or 'list' to see them all
+> 25544
+name: ISS (ZARYA)
+catalog_number: 25544
+latitude_deg: -17.579451066896354
+longitude_deg: -17.68010090624889
+height_km: 418.27769568475236
+```
+ 
 ## Checked against real data
  
 Using a fresh TLE for the International Space Station, the position
@@ -56,8 +70,25 @@ computation.
  
 ```
 pip install -r requirements.txt
-python src/skyfield_parsing.py
+python src/main.py
 ```
+ 
+## Project structure
+ 
+```
+src/
+├── main.py        entry point: ties the pieces together
+├── satellites.py  everything that talks to Skyfield: loading,
+│                  downloading, searching, position and TLE age
+├── output.py      writing results to text files
+├── cli.py         the terminal dialogue with the user
+├── models.py      the validated result (Pydantic)
+└── paths.py       file locations and the CelesTrak URL
+```
+ 
+Dependencies only point one way: `cli` and `main` use `satellites` and
+`output`, never the other way round. A graphical interface would replace
+`cli.py` and leave everything else untouched.
  
 ## Sample data
  
@@ -71,3 +102,4 @@ copy is missing or too far from its epoch.
 ## Built with
  
 Python, [Skyfield](https://rhodesmill.org/skyfield/), Pydantic.
+ 

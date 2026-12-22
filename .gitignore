@@ -1,8 +1,6 @@
 .venv/
 __pycache__/
 HERE_SEARCHING_RES/
-src/manual_parsing.py
-src/library.py
 gp.php
-data/stations.tle
-data/iss.tle
+data/*.tle
+!data/tle_multi_fittizio.tle
