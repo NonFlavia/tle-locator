@@ -14,7 +14,7 @@ def main() -> None:
         age = abs(tle_age_days(found, t))
         if age > MAX_TLE_AGE_DAYS:
             print(f"Warning: this TLE is {age:.1f} days from its epoch")
-        position = compute_position(position, t)
+        position = compute_position(found, t)
         print_position(position)
         output_path = choose_output_path(position)
         save_position(position, output_path)
