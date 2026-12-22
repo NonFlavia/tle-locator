@@ -61,8 +61,12 @@ Run it from the project folder, because the paths are relative.
 
 ## Sample data
 
-The files in `data/` contain **fictional** satellites, made up to test
-the program. They do not match any real object.
+`data/tle_multi_fittizio.tle` contains **fictional** satellites, made up
+to test the program offline. They do not match any real object.
+
+Real element sets are not stored in this repository: the program
+downloads them from [CelesTrak](https://celestrak.org/) when the local
+copy is missing or too far from its epoch.
 
 ## Built with
 
