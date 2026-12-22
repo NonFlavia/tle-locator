@@ -14,9 +14,9 @@ to join that passion with programming. It took me longer than expected
 and it is still evolving. I would like it to become useful to
 scientists, even if only in a small way: it is a daydream, but why not?
 
-For now, the program looks for a satellite in a TLE file using its
-catalog number, and saves its position in a text file, in a folder it
-creates by itself. I chose plain text to make the result easy to read
+For now, the program looks for a satellite in a TLE file by its catalog
+number or its name, and saves its position in a text file, in a folder
+it creates by itself. I chose plain text to make the result easy to read
 for everyone. If a result for that satellite already exists, the program
 asks whether to overwrite it or to create a new version (`v0`, `v1`,
 `v2`: yes, programmers count from 0).
