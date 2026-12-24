@@ -25,13 +25,14 @@ programmers count from 0).
  
 - Reads a file with many TLEs.
 - Downloads fresh element sets from CelesTrak when the local copy is
-  missing or too far from its epoch, and reuses the cached copy
-  otherwise.
+  missing or more than a day from its epoch, and reuses the cached copy
+  otherwise, or when the download fails.
 - Asks which satellite you want, and lists the available ones on
   request.
-- Finds a satellite by its catalog number or by name.
+- Finds a satellite by its catalog number, or by all or part of its name.
 - Computes its current latitude, longitude and height with Skyfield.
-- Warns when the TLE is too far from its epoch to be reliable.
+- Records the UTC time of the position and the epoch of the TLE.
+- Warns when the TLE is more than 3 days from its epoch.
 - Validates the result with Pydantic.
 - Prints the result and saves it to a text file with a versioned name
   (`99003_v0.txt`, `99003_v1.txt`, ...).
@@ -42,12 +43,14 @@ programmers count from 0).
 $ python src/main.py
 Loaded 11 satellites
 Type a satellite name or catalog number, or 'list' to see them all
-> 25544
+> zarya
 name: ISS (ZARYA)
 catalog_number: 25544
-latitude_deg: -17.579451066896354
-longitude_deg: -17.68010090624889
-height_km: 418.27769568475236
+latitude_deg: -31.628
+longitude_deg: -39.395
+height_km: 423.9
+time_utc: 2026-12-24T15:30:32Z
+tle_epoch_utc: 2026-12-22T05:18:11Z
 ```
  
 ## Checked against real data
@@ -55,9 +58,9 @@ height_km: 418.27769568475236
 Using a fresh TLE for the International Space Station, the position
 computed by this program matched a public live tracker to within 0.13°
 (about 15 km on the ground) and the altitude to within 100 metres. At
-7.65 km/s, that ground distance is less than two seconds of flight: the
-gap is the time between the two readings, not an error in the
-computation.
+7.65 km/s, that ground distance is about two seconds of flight, so the
+gap may simply be the time between the two readings. A comparison at the
+same timestamp is still to be done.
  
 ## Planned
  
@@ -71,6 +74,13 @@ computation.
 ```
 pip install -r requirements.txt
 python src/main.py
+```
+ 
+To run the tests, which need no network:
+ 
+```
+pip install -r requirements-dev.txt
+python -m pytest
 ```
  
 ## Project structure

@@ -6,8 +6,9 @@ from skyfield.timelib import Time
 from models import SatellitePosition
 
 ts = load.timescale()
-MAX_TLE_AGE_DAYS = 14
-MIN_HOURS_BETWEEN_DOWNLOADS = 1
+REFRESH_AFTER_DAYS = 1  # older than this: download a fresh file
+MAX_TLE_AGE_DAYS = 3    # older than this: warn the user
+MIN_HOURS_BETWEEN_DOWNLOADS = 2
 
 
 def load_satellites(path: str) -> list[EarthSatellite]:
@@ -21,8 +22,18 @@ def load_satellites(path: str) -> list[EarthSatellite]:
 
 
 def download_satellites(url: str, path: str) -> list[EarthSatellite]:
-    satellites = load.tle_file(url, filename=path)
-    return satellites
+    # Without reload=True Skyfield reuses the existing file. The download
+    # goes to a separate file, so a bad reply cannot destroy the good copy.
+    new_path = path + ".new"
+    try:
+        satellites = load.tle_file(url, reload=True, filename=new_path)
+        if not satellites:
+            raise OSError(f"no satellites found in the reply from {url}")
+        os.replace(new_path, path)
+        return satellites
+    finally:
+        if os.path.exists(new_path):
+            os.remove(new_path)
 
 
 def hours_since_download(path: str) -> float:
@@ -35,7 +46,7 @@ def get_satellites(path: str, url: str, t: Time) -> list[EarthSatellite]:
     if not satellites:
         return download_satellites(url, path)
     age = abs(tle_age_days(satellites[0], t))
-    if age <= MAX_TLE_AGE_DAYS:
+    if age <= REFRESH_AFTER_DAYS:
         return satellites
     hours = hours_since_download(path)
     if hours < MIN_HOURS_BETWEEN_DOWNLOADS:
@@ -43,7 +54,11 @@ def get_satellites(path: str, url: str, t: Time) -> list[EarthSatellite]:
               f"{hours:.1f} hours ago: keeping it")
         return satellites
     print(f"Local file is {age:.1f} days from its epoch, downloading")
-    return download_satellites(url, path)
+    try:
+        return download_satellites(url, path)
+    except OSError as error:
+        print(f"Download failed, keeping the local file: {error}")
+        return satellites
 
 
 def get_name(satellite: EarthSatellite) -> str:
@@ -69,27 +84,42 @@ def compute_position(satellite: EarthSatellite, t: Time) -> SatellitePosition:
     return SatellitePosition(
         name=get_name(satellite),
         catalog_number=satellite.model.satnum,
-        latitude_deg=lat.degrees,
-        longitude_deg=lon.degrees,
-        height_km=height.km,
+        # rounded: a TLE is only accurate to about a kilometre at best
+        latitude_deg=round(float(lat.degrees), 3),
+        longitude_deg=round(float(lon.degrees), 3),
+        height_km=round(float(height.km), 1),
+        time_utc=t.utc_iso(),
+        tle_epoch_utc=satellite.epoch.utc_iso(),
     )
 
 
 def find_by_number(
     satellites: list[EarthSatellite], number: int
 ) -> EarthSatellite:
-    by_number = {sat.model.satnum: sat for sat in satellites}
-    found = by_number.get(number)
-    if found is None:
-        raise ValueError(f"No satellite with number {number}")
-    return found
+    for satellite in satellites:
+        if satellite.model.satnum == number:
+            return satellite
+    raise ValueError(f"No satellite with number {number}")
 
 
 def find_by_name(
     satellites: list[EarthSatellite], name: str
 ) -> EarthSatellite:
-    by_name = {get_name(sat).lower(): sat for sat in satellites}
-    found = by_name.get(name.lower())
-    if found is None:
+    wanted = name.strip().lower()
+    if not wanted:
+        raise ValueError("Empty name")
+
+    matches = []
+    for satellite in satellites:
+        satellite_name = get_name(satellite).lower()
+        if satellite_name == wanted:
+            return satellite  # an exact name wins over partial matches
+        if wanted in satellite_name:
+            matches.append(satellite)
+
+    if len(matches) == 0:
         raise ValueError(f"No satellite with name {name}")
-    return found
+    if len(matches) > 1:
+        names = ", ".join(list_names(matches))
+        raise ValueError(f"'{name}' matches more than one: {names}")
+    return matches[0]
